@@ -1,8 +1,20 @@
 import axios from 'axios'
+import { respuestaDemo } from './demo.js'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api',
 })
+
+// Modo demo (sin back): los GET del catálogo se responden con autos de ejemplo; el resto sigue igual.
+if (import.meta.env.VITE_DEMO !== 'false') {
+  const adaptadorReal = axios.getAdapter(api.defaults.adapter)
+  api.defaults.adapter = (config) => {
+    const data = config.method === 'get' ? respuestaDemo(config.url, config.params) : undefined
+    return data === undefined
+      ? adaptadorReal(config)
+      : Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config })
+  }
+}
 
 // Lo registra AuthProvider: limpia la sesión y lleva a /login cuando el token venció.
 let manejadorSesionVencida = null
